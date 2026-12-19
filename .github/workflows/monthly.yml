@@ -1,0 +1,57 @@
+name: Monthly update and publish
+
+on:
+  schedule:
+    - cron: "17 6 1 * *" # 06:17 UTC on the 1st of each month
+  workflow_dispatch: # "Run workflow" button
+  push:
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: monthly
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Fetch follower counts
+        if: github.event_name != 'push'
+        env:
+          BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
+        run: python update.py
+
+      - name: Rebuild data file
+        run: python update.py --build
+
+      - name: Save new counts # even if one platform failed: keep the others
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Monthly follower update"
+          git push
+
+      - name: Collect site files
+        if: ${{ !cancelled() }}
+        run: mkdir -p _site/data && cp index.html _site/ && cp data/data.js _site/data/
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() }}
+      - id: deploy
+        if: ${{ !cancelled() }}
+        uses: actions/deploy-pages@v5
