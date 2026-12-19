@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Most-followed tennis players</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink-2: #666; --grid: #e7e7e7; --axis: #c2c2c2;
+  /* hue = men or women, shade = platform; the same steps clear 2:1 on both surfaces */
+  --ATP-instagram: #1757ac; --ATP-x: #338ced; --ATP-tiktok: #84b9f3;
+  --WTA-instagram: #9c3f0c; --WTA-x: #e0601f; --WTA-tiktok: #f5a173;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+p { margin: 0; }
+.sub, .note { color: var(--ink-2); }
+.note { font-size: 13px; margin-top: 14px; max-width: 75ch; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 24px 0 16px; }
+.filters label.field { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; min-height: 36px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; min-height: 36px; }
+fieldset label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 28px; }
+.key { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: -4px 0 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.card { background: var(--surface); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+.chart { position: relative; }
+.row { display: grid; grid-template-columns: 190px 1fr; align-items: center; height: 34px; border-radius: 4px; }
+.row:focus-visible, select:focus-visible { outline: 2px solid var(--ATP-x); outline-offset: 1px; }
+.who { display: flex; gap: 8px; padding-right: 12px; min-width: 0; }
+.rank { color: var(--ink-2); width: 22px; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plot { display: flex; align-items: center; height: 100%; position: relative; z-index: 1; padding-right: 64px; }
+.bar { display: flex; gap: 2px; height: 18px; flex: none; border-radius: 0 4px 4px 0; overflow: hidden; }
+.bar i { display: block; height: 100%; min-width: 1px; }
+.row:hover .bar, .row:focus-visible .bar { filter: brightness(1.1); }
+.total { padding-left: 8px; font-size: 13px; white-space: nowrap; }
+.grid { position: absolute; left: 190px; right: 64px; top: 0; bottom: 0; pointer-events: none; }
+.grid span { position: absolute; top: 0; bottom: 22px; border-left: 1px solid var(--grid); }
+.grid span:first-child { border-color: var(--axis); }
+.grid b { position: absolute; bottom: -22px; transform: translateX(-50%); font-weight: 400; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rows { padding-bottom: 24px; }
+#tip { position: fixed; z-index: 5; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 10px 12px; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / .18); max-width: calc(100vw - 16px); }
+#tip strong { display: block; margin-bottom: 4px; font-size: 14px; }
+#tip div { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+#tip b { min-width: 48px; font-variant-numeric: tabular-nums; }
+#tip .line { flex: none; width: 12px; height: 3px; border-radius: 2px; }
+#tip span:last-child { color: var(--ink-2); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { color: var(--ink-2); font-weight: 500; }
+th:nth-child(2), td:nth-child(2) { text-align: left; }
+.old { color: var(--ink-2); font-style: italic; }
+.empty { padding: 32px 0; color: var(--ink-2); }
+@media (max-width: 600px) {
+  main { padding: 20px 12px 40px; }
+  .card { padding: 14px 12px; }
+  .row { grid-template-columns: 164px 1fr; }
+  .grid { left: 164px; right: 52px; }
+  .plot { padding-right: 52px; }
+  .who { gap: 5px; font-size: 13px; padding-right: 8px; }
+  .rank { width: 17px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Most-followed tennis players</h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="filters">
+    <label class="field">As of <select id="date"></select></label>
+    <label class="field">Tour <select id="tour"><option value="">Men and women</option><option value="ATP">Men</option><option value="WTA">Women</option></select></label>
+    <label class="field">Nationality <select id="country"><option value="">All countries</option></select></label>
+    <label class="field">Age <select id="age"><option value="">All ages</option><option value="u23">Under 23</option><option value="junior">Junior age (18 or under)</option></select></label>
+    <label class="field">Status <select id="status"><option value="">Active and retired</option><option value="active">Active</option><option value="retired">Retired</option></select></label>
+    <label class="field">Show <select id="top"><option>10</option><option selected>20</option><option value="999">All</option></select></label>
+    <fieldset id="platforms" aria-label="Platforms"></fieldset>
+  </div>
+
+  <section class="card">
+    <h2 id="title"></h2>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"></div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <section class="card">
+    <h2>All the numbers</h2>
+    <div class="scroll"><table id="table"></table></div>
+    <p class="note">Grey italics: the count was more than 60 days old on the chosen date. A dash means no count yet. “Growth per month” is the average between an account’s last two updates, added up over the platforms updated at least twice. “Active” means current status, whatever date is chosen: anyone who has not retired, including players on a break. Ages are on the chosen date. Junior age runs to the end of the year a player turns 18, so it includes some who already play professionally.</p>
+  </section>
+</main>
+<div id="tip" hidden></div>
+
+<script src="data/data.js"></script>
+<script>
+const PLATFORMS = { instagram: "Instagram", x: "X", tiktok: "TikTok" };
+const STALE_DAYS = 60;
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
+const niceDate = d => new Date(d + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+
+const { players, history } = window.FOLLOWER_DATA || { players: [], history: [] };
+const rowsByDate = history.map(([date, player, platform, count, source]) => ({ date, player, platform, count, source }))
+  .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+const updates = [...new Set(rowsByDate.filter(r => r.source === "api").map(r => r.date))];
+const lastStarter = rowsByDate.filter(r => r.source !== "api").at(-1)?.date;
+const dates = updates.length ? [...updates].reverse() : lastStarter ? [lastStarter] : [];
+
+for (const d of dates) $("date").append(el("option", { value: d, textContent: niceDate(d) }));
+for (const [id, name] of Object.entries(PLATFORMS)) {
+  const key = el("span", { className: "key" }); key.style.background = `linear-gradient(90deg, var(--ATP-${id}) 50%, var(--WTA-${id}) 50%)`;
+  $("platforms").append(el("label", {}, el("input", { type: "checkbox", value: id, checked: true }), key, name));
+}
+
+const TOURS = { ATP: "Men", WTA: "Women" };
+for (const [id, name] of Object.entries(TOURS)) {
+  const key = el("i", { className: "key" }); key.style.background = `var(--${id}-x)`;
+  $("legend").append(el("span", {}, key, name));
+}
+$("legend").append(el("span", { textContent: "Darkest to lightest: " + Object.values(PLATFORMS).join(", ") }));
+
+const COUNTRIES = {"AND": "Andorra", "ARG": "Argentina", "AUS": "Australia", "AUT": "Austria", "BEL": "Belgium", "BGR": "Bulgaria", "BLR": "Belarus", "BRA": "Brazil", "CAN": "Canada", "CHE": "Switzerland", "CHN": "China", "CZE": "Czechia", "DEU": "Germany", "DNK": "Denmark", "ESP": "Spain", "FRA": "France", "GBR": "Great Britain", "GRC": "Greece", "HRV": "Croatia", "IND": "India", "ITA": "Italy", "JPN": "Japan", "KAZ": "Kazakhstan", "NOR": "Norway", "PHL": "Philippines", "POL": "Poland", "ROU": "Romania", "RUS": "Russia", "SRB": "Serbia", "SVK": "Slovakia", "SVN": "Slovenia", "TUN": "Tunisia", "UKR": "Ukraine", "USA": "United States"};
+const countryName = code => COUNTRIES[code] || code;
+for (const code of [...new Set(players.map(p => p.country))].sort((a, b) => countryName(a).localeCompare(countryName(b))))
+  $("country").append(el("option", { value: code, textContent: countryName(code) }));
+
+const ageOn = (born, day) => day.slice(0, 4) - born.slice(0, 4) - (day.slice(5) < born.slice(5) ? 1 : 0);
+// Junior tennis runs to the end of the year a player turns 18.
+const AGE_TESTS = { u23: (born, day) => ageOn(born, day) < 23, junior: (born, day) => day.slice(0, 4) - born.slice(0, 4) <= 18 };
+
+function snapshot(asOf, chosen) {
+  const latest = {}, before = {};
+  for (const r of rowsByDate) if (r.date <= asOf) {
+    const old = latest[r.player]?.[r.platform];
+    if (old?.source === "api") (before[r.player] ??= {})[r.platform] = old;
+    (latest[r.player] ??= {})[r.platform] = r;
+  }
+  return players.map(p => {
+    const counts = latest[p.id] || {}, parts = chosen.filter(s => counts[s]).map(s => counts[s]);
+    const perMonth = r => { const old = before[p.id][r.platform]; return (r.count - old.count) / daysBetween(old.date, r.date) * 30; };
+    const both = parts.filter(r => r.source === "api" && before[p.id]?.[r.platform]);
+    const change = both.length ? Math.round(both.reduce((t, r) => t + perMonth(r), 0)) : null;
+    return { ...p, counts, parts, change, total: parts.reduce((t, r) => t + r.count, 0) };
+  }).filter(p => p.total > 0).sort((a, b) => b.total - a.total);
+}
+
+function niceStep(max) {
+  const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw);
+}
+
+function render() {
+  const asOf = $("date").value;
+  const chosen = [...$("platforms").querySelectorAll("input:checked")].map(i => i.value);
+  const tour = $("tour").value, status = $("status").value, country = $("country").value, age = $("age").value;
+  const ranked = snapshot(asOf, chosen).filter(p => (!tour || p.tour === tour) && (!status || p.active === (status === "active"))
+    && (!country || p.country === country) && (!age || (p.born && AGE_TESTS[age](p.born, asOf)))).slice(0, +$("top").value);
+  const isStarter = !updates.length;
+  const isStale = r => daysBetween(r.date, asOf) > STALE_DAYS;
+
+  $("sub").textContent = !dates.length ? "No data yet." : isStarter
+    ? "Starter figures from published sources, before the first monthly update"
+    : `Updated ${niceDate(updates.at(-1))}`;
+  $("title").textContent = chosen.length === 1 ? `Followers on ${PLATFORMS[chosen[0]]}`
+    : `Followers on ${new Intl.ListFormat("en").format(chosen.map(s => PLATFORMS[s]))}`;
+  $("note").textContent = isStarter
+    ? "This ranking is provisional. Instagram and TikTok figures are mostly from 2025 and 2026, and X figures are mostly from February 2023. Hover over a bar for the date and source of each one."
+    : "Hover over a bar for the date of each figure: an account that could not be read keeps its previous count. Someone who follows a player on two platforms is counted twice.";
+
+  const chart = $("chart"); chart.replaceChildren(); hideTip();
+  if (!ranked.length) chart.append(el("p", { className: "empty", textContent: chosen.length ? "No follower counts for this selection yet." : "Choose at least one platform." }));
+  else {
+    const step = niceStep(ranked[0].total), max = Math.max(step * Math.ceil(ranked[0].total / step), 1);
+    const grid = el("div", { className: "grid" });
+    for (let v = 0; v <= max * 1.001; v += step) {
+      const s = el("span", {}, el("b", { textContent: v ? short(v).replace(".0", "") : "0" })); s.style.left = v / max * 100 + "%"; grid.append(s);
+    }
+    const rows = el("div", { className: "rows" });
+    ranked.forEach((p, i) => {
+      const bar = el("div", { className: "bar" }); bar.style.width = p.total / max * 100 + "%";
+      for (const r of p.parts) { const seg = el("i"); seg.style.flex = `${r.count} 1 0`; seg.style.background = `var(--${p.tour}-${r.platform})`; bar.append(seg); }
+      const row = el("div", { className: "row", tabIndex: 0 },
+        el("div", { className: "who" }, el("span", { className: "rank", textContent: i + 1 }), el("span", { className: "name", textContent: p.name })),
+        el("div", { className: "plot" }, bar, el("span", { className: "total", textContent: short(p.total) })));
+      row.setAttribute("role", "img");
+      row.setAttribute("aria-label", `${i + 1}. ${p.name}, ${TOURS[p.tour].toLowerCase()}'s tour, ${short(p.total)}: ` + p.parts.map(r => `${PLATFORMS[r.platform]} ${short(r.count)}`).join(", "));
+      row.onpointermove = e => showTip(p, e.clientX, e.clientY);
+      row.onpointerleave = hideTip;
+      row.onfocus = () => { const b = bar.getBoundingClientRect(); showTip(p, b.left + 40, b.bottom); };
+      row.onblur = hideTip;
+      rows.append(row);
+    });
+    chart.append(grid, rows);
+  }
+
+  const head = el("tr", {}, ...["#", "Player", "Men/women", "Country", "Age", ...chosen.map(s => PLATFORMS[s]), "Total", "Growth per month"].map(t => el("th", { textContent: t, scope: "col" })));
+  const body = ranked.map((p, i) => el("tr", {},
+    el("td", { textContent: i + 1 }), el("td", { textContent: p.name }), el("td", { textContent: TOURS[p.tour] }), el("td", { textContent: countryName(p.country) }), el("td", { textContent: p.born ? ageOn(p.born, asOf) : "–" }),
+    ...chosen.map(s => { const r = p.counts[s]; return el("td", r ? { textContent: r.count.toLocaleString(), className: isStale(r) ? "old" : "", title: `${niceDate(r.date)}, ${r.source}` } : { textContent: "–" }); }),
+    el("td", { textContent: p.total.toLocaleString() }),
+    el("td", { textContent: p.change === null ? "–" : (p.change > 0 ? "+" : "") + p.change.toLocaleString() })));
+  $("table").replaceChildren(el("thead", {}, head), el("tbody", {}, ...body));
+}
+
+function showTip(p, x, y) {
+  const tip = $("tip");
+  tip.replaceChildren(el("strong", { textContent: p.name }), ...p.parts.map(r => {
+    const line = el("span", { className: "line" }); line.style.background = `var(--${p.tour}-${r.platform})`;
+    return el("div", {}, line, el("b", { textContent: short(r.count) }), el("span", { textContent: `${PLATFORMS[r.platform]}, ${niceDate(r.date)}${r.source === "api" ? "" : " (" + r.source + ")"}` }));
+  }));
+  tip.hidden = false;
+  const b = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(x + 14, document.documentElement.clientWidth - b.width - 8)) + "px";
+  tip.style.top = (y + 16 + b.height > innerHeight ? Math.max(8, y - b.height - 12) : y + 16) + "px";
+}
+function hideTip() { $("tip").hidden = true; }
+
+document.querySelector(".filters").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
